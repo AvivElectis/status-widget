@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<title>Live Status Widget</title>
+<style>
+:root{
+  --bg:#0b1220;
+  --card:#0f1a2e;
+  --card2:#15233b;
+  --line:#243652;
+  --ink:#f1f5f9;
+  --mut:#94a3b8;
+  --sky:#1fafe5;
+  --sky-txt:#7fd6f6;
+  --sky-bg:#122b45;
+  --sky-ln:#1f4e75;
+  --amb-txt:#f6c768;
+  --amb-bg:#3a290c;
+  --amb-ln:#8f6315;
+  --grn-txt:#34d399;
+  --grn-bg:#0e3228;
+  --grn-ln:#1e6b53;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;min-height:100%;overflow-x:hidden}
+body{padding:10px}
+.wrap{max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.shell{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.hdr{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hdr-info{min-width:0;flex:1}
+.title{font-size:15px;font-weight:800;letter-spacing:-.01em;display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--grn-txt);flex:none;box-shadow:0 0 8px rgba(52,211,153,.6)}
+.dot.stale{background:var(--amb-txt);box-shadow:0 0 8px rgba(246,199,104,.5)}
+.sub{font-size:11.5px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ref{width:34px;height:34px;border-radius:10px;border:1px solid #2e4263;background:#1a2942;color:var(--sky-txt);font-size:17px;font-weight:700;cursor:pointer;display:grid;place-items:center;flex:none}
+.ref:active{transform:scale(.94)}
+.ref.spin{animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kpi{border-radius:14px;padding:10px 11px;border:1px solid;display:flex;flex-direction:column;gap:2px;min-width:0}
+.kpi-prs{background:var(--sky-bg);border-color:var(--sky-ln)}
+.kpi-ask-alert{background:var(--amb-bg);border-color:var(--amb-ln)}
+.kpi-ask-ok{background:var(--grn-bg);border-color:var(--grn-ln)}
+.kpi-top{display:flex;align-items:baseline;gap:7px}
+.kpi-num{font-size:28px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.kpi-prs .kpi-num{color:var(--sky-txt)}
+.kpi-ask-alert .kpi-num{color:var(--amb-txt)}
+.kpi-ask-ok .kpi-num{color:var(--grn-txt)}
+.kpi-lbl{font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-sub{font-size:11px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi-prs .kpi-sub{color:#a8d4ed}
+.kpi-ask-alert .kpi-sub{color:#edd097}
+.kpi-ask-ok .kpi-sub{color:#86efac}
+
+.prog-wrap{display:flex;flex-direction:column;gap:4px}
+.bar{height:6px;background:#20304a;border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#1fafe5,#38bdf8);border-radius:99px;transition:width .35s ease}
+.prog-txt{font-size:11.5px;color:var(--mut);display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+
+.box{background:var(--card2);border:1px solid rgba(255,255,255,.05);border-radius:12px;padding:9px 11px;display:flex;flex-direction:column;gap:4px}
+.box.warn{background:#231b0b;border-color:#6e4b11}
+.box-hdr{font-size:11.5px;font-weight:700;color:var(--sky-txt);display:flex;justify-content:space-between;align-items:center}
+.box.warn .box-hdr{color:var(--amb-txt)}
+.q-list{list-style:none;display:flex;flex-direction:column;gap:5px}
+.q-item{font-size:12.5px;line-height:1.35;color:#eef2f7}
+.q-id{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--amb-txt);margin-inline-end:4px;direction:ltr;unicode-bidi:isolate}
+.q-desc{font-size:11.5px;color:#cbb891;margin-top:1px}
+.now-txt{font-size:12.5px;line-height:1.4;color:#e2e8f0}
+
+.cta{display:flex;align-items:center;justify-content:center;gap:6px;background:var(--sky);color:#091321;text-decoration:none;font-weight:800;font-size:13.5px;padding:10px 14px;border-radius:12px;text-align:center}
+.cta:active{filter:brightness(.92)}
+
+.details{display:flex;flex-direction:column;gap:8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.card h2{font-size:14px;font-weight:800;color:var(--sky-txt)}
+.pr-row{display:flex;flex-direction:column;gap:2px;background:#15243d;border:1px solid #263c5e;border-radius:10px;padding:8px 10px;text-decoration:none;color:inherit}
+.pr-num{font-size:12px;font-weight:700;color:var(--sky-txt);direction:ltr;text-align:right}
+.pr-ttl{font-size:12.5px;color:#e2e8f0;line-height:1.35}
+.item-row{font-size:12.5px;color:#cbd5e1;padding:5px 0;border-top:1px solid rgba(255,255,255,.06);line-height:1.35}
+.item-row:first-of-type{border-top:0;padding-top:0}
+.tag{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:6px;margin-inline-end:5px;vertical-align:middle}
+.tag-now{background:#123854;color:var(--sky-txt)}
+.tag-todo{background:#1e293b;color:#cbd5e1}
+.tag-wait{background:#3f2d0d;color:var(--amb-txt)}
+.ph-row{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;padding:5px 0;border-top:1px solid rgba(255,255,255,.06)}
+.ph-row:first-of-type{border-top:0;padding-top:0}
+.ph-done{color:var(--grn-txt);font-weight:700}
+.ph-rem{color:#cbd5e1;font-weight:700}
+.ph-rem.act{color:var(--sky-txt)}
+
+.err{background:#3b1219;border:1px solid #7f1d1d;color:#fecaca;border-radius:12px;padding:12px;font-size:13px;line-height:1.45}
+
+/* Compact widget mode hides below-the-fold detail cards so the widget fits cleanly */
+body.compact{padding:6px}
+body.compact .details{display:none}
+body.compact .q-desc{display:none}
+body.compact .shell{padding:10px;gap:7px;border-radius:16px}
+body.compact .kpi{padding:8px 10px}
+body.compact .kpi-num{font-size:24px}
+body.compact .cta{padding:8px 12px;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="shell">
+    <div class="hdr">
+      <div class="hdr-info">
+        <div class="title"><span class="dot" id="dot"></span><span id="wTitle">טוען...</span></div>
+        <div class="sub" id="wSub">מתחבר לנתונים המוצפנים...</div>
+      </div>
+      <button class="ref" id="btnRef" type="button" aria-label="רענן">↻</button>
+    </div>
+    <div class="kpis">
+      <div class="kpi kpi-prs">
+        <div class="kpi-top"><span class="kpi-num" id="prsNum">--</span><span class="kpi-lbl" id="prsLbl">PRs נשארו</span></div>
+        <div class="kpi-sub" id="prsSub">טוען...</div>
+      </div>
+      <div class="kpi kpi-ask-ok" id="askTile">
+        <div class="kpi-top"><span class="kpi-num" id="askNum">--</span><span class="kpi-lbl" id="askLbl">שאלות אליך</span></div>
+        <div class="kpi-sub" id="askSub">טוען...</div>
+      </div>
+    </div>
+    <div class="prog-wrap">
+      <div class="bar"><i id="barFill" style="width:0%"></i></div>
+      <div class="prog-txt"><span id="progLeft"></span><span id="progRight"></span></div>
+    </div>
+    <div class="box" id="previewBox">
+      <div class="box-hdr"><span id="prevHdr">מצב נוכחי</span><span id="prevMore"></span></div>
+      <div id="prevBody" class="now-txt">טוען נתונים...</div>
+    </div>
+    <a class="cta" id="btnClaude" href="#" target="_blank" rel="noopener">פתח ארטיפקט מעקב בקלוד ↗</a>
+  </div>
+  <div class="details" id="details"></div>
+</div>
+
+<script>
+(function(){
+  const CACHE_KEY = 'zk_status_widget_cache_v1';
+  const qs = new URLSearchParams(location.search);
+  const hash = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+  const gistId = hash.get('g') || qs.get('g') || '';
+  const keyParam = hash.get('k') || qs.get('k') || '';
+  const compactMode = qs.get('mode') === 'widget' || hash.get('m') === 'w';
+  if (compactMode) document.body.classList.add('compact');
+
+  const $ = (id) => document.getElementById(id);
+
+  function fromBase64(str) {
+    let s = str.replace(/-/g, '+').replace(/_/g, '/').trim();
+    while (s.length % 4) s += '=';
+    const bin = atob(s);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return arr;
+  }
+
+  async function decryptEnvelope(env, keyStr) {
+    const rawKey = fromBase64(keyStr);
+    const iv = fromBase64(env.iv);
+    const ct = fromBase64(env.ct);
+    const cryptoKey = await crypto.subtle.importKey('raw', rawKey, { name: 'AES-GCM' }, false, ['decrypt']);
+    const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, cryptoKey, ct);
+    return JSON.parse(new TextDecoder('utf-8').decode(plainBuf));
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function shortTime(updated) {
+    if (!updated) return '--:--';
+    const i = updated.lastIndexOf(' ');
+    return i >= 0 ? updated.slice(i + 1) : updated;
+  }
+
+  function render(d, meta) {
+    $('wTitle').textContent = d.title || ('Status ' + (d.version || ''));
+    const dot = $('dot');
+    dot.classList.toggle('stale', Boolean(meta && meta.stale));
+
+    const bTime = shortTime(d.updated);
+    const sTime = d.syncedAt || '';
+    $('wSub').textContent = (meta && meta.stale ? 'מטמון · ' : '') + 'לוח ' + bTime + (sTime ? ' · סנכרון ' + sTime : '');
+
+    // PRs KPI
+    $('prsNum').textContent = String(d.prsLeftCount ?? 0);
+    $('prsLbl').textContent = (d.prsLeftCount === 1) ? 'PR נשאר' : 'PRs נשארו';
+    if (d.prsOpenCount > 0 && Array.isArray(d.openPrs) && d.openPrs.length) {
+      const nums = d.openPrs.slice(0, 3).map(p => '#' + p.number).join(', ');
+      $('prsSub').textContent = d.prsOpenCount + ' פתוחים (' + nums + (d.openPrs.length > 3 ? '…' : '') + ')';
+    } else if (d.prsLeftCount > 0) {
+      $('prsSub').textContent = '0 פתוחים · ' + (d.prsQueueCount || 0) + ' בתור';
+    } else {
+      $('prsSub').textContent = 'כל ה-PRs הושלמו ✓';
+    }
+
+    // Ask KPI
+    const askCount = Number(d.askCount || (d.ask ? d.ask.length : 0));
+    $('askNum').textContent = String(askCount);
+    $('askLbl').textContent = askCount === 1 ? 'שאלה אליך' : 'שאלות אליך';
+    const askTile = $('askTile');
+    if (askCount > 0) {
+      askTile.className = 'kpi kpi-ask-alert';
+      $('askSub').textContent = askCount === 1 ? 'ממתינה לתשובה' : 'ממתינות לתשובה';
+    } else {
+      askTile.className = 'kpi kpi-ask-ok';
+      $('askSub').textContent = 'אין שאלות פתוחות ✓';
+    }
+
+    // Progress
+    const total = Number(d.totalItems || 0);
+    const done = Number(d.doneItems || 0);
+    const left = Number(d.leftItems || Math.max(0, total - done));
+    const pct = total > 0 ? Math.round((done * 100) / total) : 0;
+    $('barFill').style.width = pct + '%';
+    $('progLeft').textContent = 'הושלמו ' + done + '/' + total + ' (' + pct + '%)';
+    $('progRight').textContent = 'נשארו ' + left + ' · בעבודה: ' + (d.nowCount || 0);
+
+    // Preview box: prioritize open questions
+    const box = $('previewBox');
+    const prevBody = $('prevBody');
+    if (askCount > 0 && Array.isArray(d.ask) && d.ask.length) {
+      box.className = 'box warn';
+      $('prevHdr').textContent = 'שאלות שממתינות לך (' + askCount + ')';
+      const maxShow = compactMode ? 2 : d.ask.length;
+      $('prevMore').textContent = (d.ask.length > maxShow) ? ('+ עוד ' + (d.ask.length - maxShow)) : '';
+      prevBody.innerHTML = '<ul class="q-list">' + d.ask.slice(0, maxShow).map(a =>
+        '<li class="q-item"><span class="q-id">[' + esc(a.id) + ']</span><b>' + esc(a.t) + '</b>' +
+        (a.d ? '<div class="q-desc">' + esc(a.d) + '</div>' : '') + '</li>'
+      ).join('') + '</ul>';
+    } else {
+      box.className = 'box';
+      $('prevHdr').textContent = 'בעבודה עכשיו';
+      $('prevMore').textContent = '';
+      prevBody.innerHTML = '<div class="now-txt">' + esc(d.now || 'אין משימה פעילה כרגע') + '</div>';
+    }
+
+    // Claude artifact button
+    const claudeBtn = $('btnClaude');
+    if (d.artifactUrl) {
+      claudeBtn.href = d.artifactUrl;
+      claudeBtn.style.display = 'flex';
+    } else {
+      claudeBtn.style.display = 'none';
+    }
+
+    // Full details below the fold (hidden in compact mode)
+    if (!compactMode) {
+      const parts = [];
+
+      // Open PRs
+      let prHtml = '<div class="card"><h2>PRs פתוחים ב-GitHub (' + (d.prsOpenCount || 0) + ')</h2>';
+      if (d.openPrs && d.openPrs.length) {
+        prHtml += d.openPrs.map(p =>
+          '<a class="pr-row" href="' + esc(p.url || '#') + '" target="_blank" rel="noopener">' +
+          '<div class="pr-num">#' + esc(p.number) + (p.draft ? ' (draft)' : '') + ' → ' + esc(p.base) + '</div>' +
+          '<div class="pr-ttl">' + esc(p.title) + '</div></a>'
+        ).join('');
+      } else {
+        prHtml += '<div class="now-txt" style="color:var(--mut)">אין כרגע PRs פתוחים מול v4.1.</div>';
+      }
+      if (d.releasePrs && d.releasePrs.length) {
+        prHtml += '<div style="font-size:11.5px;color:var(--mut);margin-top:4px">שמורים לשחרור (main): ' +
+          d.releasePrs.map(p => '<a style="color:var(--sky-txt)" href="' + esc(p.url || '#') + '" target="_blank" rel="noopener">#' + esc(p.number) + '</a>').join(', ') +
+          '</div>';
+      }
+      prHtml += '</div>';
+      parts.push(prHtml);
+
+      // Remaining Phase 4 PR items
+      if (d.prItemsLeft && d.prItemsLeft.length) {
+        let qHtml = '<div class="card"><h2>פריטי PR שנותרו (שלב 4 — ' + d.prItemsLeft.length + ')</h2>';
+        qHtml += d.prItemsLeft.map(i => {
+          const cls = i.s === 'now' ? 'tag-now' : i.s === 'wait' ? 'tag-wait' : 'tag-todo';
+          const lbl = i.s === 'now' ? 'בעבודה' : i.s === 'wait' ? 'ממתין' : 'בתור';
+          return '<div class="item-row"><span class="tag ' + cls + '">' + lbl + '</span><span class="q-id">' + esc(i.id) + '</span> ' + esc(i.title) + '</div>';
+        }).join('');
+        qHtml += '</div>';
+        parts.push(qHtml);
+      }
+
+      // Now summary + items
+      let nowHtml = '<div class="card"><h2>מה קורה עכשיו</h2><div class="now-txt">' + esc(d.now || '') + '</div>';
+      if (d.nowItems && d.nowItems.length) {
+        nowHtml += d.nowItems.map(i =>
+          '<div class="item-row"><span class="q-id">' + esc(i.id) + '</span> ' + esc(i.title) + '</div>'
+        ).join('');
+      }
+      nowHtml += '</div>';
+      parts.push(nowHtml);
+
+      // All 8 phases
+      if (d.phases && d.phases.length) {
+        let phHtml = '<div class="card"><h2>פירוט לפי שלבים</h2>';
+        phHtml += d.phases.map(p =>
+          '<div class="ph-row"><span>' + esc(p.id) + '. ' + esc(p.short) + '</span>' +
+          (p.left === 0
+            ? '<span class="ph-done">הושלם ✓</span>'
+            : '<span class="ph-rem' + (p.now > 0 ? ' act' : '') + '">נשארו ' + p.left + '/' + p.total + '</span>') +
+          '</div>'
+        ).join('');
+        phHtml += '</div>';
+        parts.push(phHtml);
+      }
+
+      $('details').innerHTML = parts.join('');
+    }
+  }
+
+  async function fetchEnvelope() {
+    // Primary: GitHub Gist API (no CDN caching, instant updates)
+    try {
+      const r = await fetch('https://api.github.com/gists/' + encodeURIComponent(gistId), {
+        headers: { 'Accept': 'application/vnd.github+json' },
+        cache: 'no-store'
+      });
+      if (r.ok) {
+        const g = await r.json();
+        const f = g && g.files && g.files['v42-widget.enc.json'];
+        if (f && f.content) return JSON.parse(f.content);
+      }
+    } catch (_) {}
+
+    // Fallback: raw URL
+    const owner = hash.get('o') || qs.get('o') || '';
+    if (owner) {
+      const rawUrl = 'https://gist.githubusercontent.com/' + encodeURIComponent(owner) + '/' + encodeURIComponent(gistId) + '/raw/v42-widget.enc.json?t=' + Date.now();
+      const r2 = await fetch(rawUrl, { cache: 'no-store' });
+      if (r2.ok) return await r2.json();
+    }
+    throw new Error('לא הצלחתי למשוך נתונים מ-GitHub');
+  }
+
+  async function refresh() {
+    if (!gistId || !keyParam) {
+      $('wTitle').textContent = 'חסר מפתח בקישור';
+      $('wSub').textContent = 'פתח את הקישור המלא כולל #g=...&k=...';
+      $('prevBody').innerHTML = '<div class="err">הדף הזה פועל בהצפנה מלאה (Zero-Knowledge). יש לפתוח אותו עם הקישור האישי המלא.</div>';
+      return;
+    }
+    const btn = $('btnRef');
+    btn.classList.add('spin');
+    try {
+      const env = await fetchEnvelope();
+      const data = await decryptEnvelope(env, keyParam);
+      try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (_) {}
+      render(data, { stale: false });
+    } catch (e) {
+      const cached = localStorage.getItem(CACHE_KEY);
+      if (cached) {
+        try { render(JSON.parse(cached), { stale: true }); } catch (_) {}
+      } else {
+        $('wSub').textContent = 'שגיאת טעינה: ' + (e && e.message ? e.message : e);
+      }
+    } finally {
+      btn.classList.remove('spin');
+    }
+  }
+
+  // Paint cached data immediately for instant feel
+  try {
+    const cached = localStorage.getItem(CACHE_KEY);
+    if (cached && gistId && keyParam) render(JSON.parse(cached), { stale: false });
+  } catch (_) {}
+
+  $('btnRef').addEventListener('click', refresh);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refresh();
+  });
+
+  refresh();
+  setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+})();
+</script>
+</body>
+</html>
